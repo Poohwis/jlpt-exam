@@ -11,12 +11,13 @@ Use this focused skill when question JSON already exists and the task is only to
 
 ## Workflow
 
-1. Identify the exam id:
-   - Use folder ids like `2011.12`.
-   - Confirm the question JSON exists at `src/data/exams/n2_<year>_<month>.json`.
+1. Identify the exam:
+   - Determine the level (N1-N5).
+   - Use folder IDs like `2011.12`.
+   - Confirm the question JSON exists at `src/data/exams/<level>_<year>_<month>.json`.
 
 2. Locate the answer key page:
-   - Find the main PDF in `raw_exams/<exam-id>/`.
+   - Find the main PDF in `raw_exams/<level>/<exam-id>/`.
    - The first two digits of the PDF filename are the answer key start page.
    - Use the corresponding rendered image at `public/assets/exams/<exam-id>/page_<answer-page>.png`.
 
@@ -25,9 +26,8 @@ Use this focused skill when question JSON already exists and the task is only to
    - Exclude listening answers unless the user explicitly asks for listening.
    - Confirm the written answer count matches the question JSON, usually 75.
 
-4. Update `src/data/answers.json`:
-   - Add or replace the key for the exam id.
-   - Use one section object unless the existing app pattern requires otherwise.
+4. Update `src/data/answers/<exam-id>.json`:
+   - Create or replace the file `src/data/answers/<exam-id>.json`.
    - For each answer object, use `{ "id": <question id>, "answer": <1-4>, "page": <question source page> }`.
    - Use the question's own `page` from the exam JSON, not the answer-key page.
 

@@ -1,44 +1,42 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, CheckCircle2, XCircle, ArrowRight, ArrowLeft, RotateCcw, Edit2, Save, Image as ImageIcon } from 'lucide-react';
-import questionsData2019 from './data/exams/n2_2019_12.json';
-import questionsData2010_07 from './data/exams/n2_2010_07.json';
-import questionsData2010_12 from './data/exams/n2_2010_12.json';
-import questionsData2011_07 from './data/exams/n2_2011_07.json';
-import questionsData2011_12 from './data/exams/n2_2011_12.json';
-import questionsData2012_07 from './data/exams/n2_2012_07.json';
-import questionsData2012_12 from './data/exams/n2_2012_12.json';
-import answersData from './data/answers.json';
+// Dynamically import all answer JSON files
+const answerModules = import.meta.glob('./data/answers/*.json', { eager: true });
+const answersData = {};
 
-const examDataMap = {
-  '2019_12_N2': questionsData2019,
-  '2010.7': questionsData2010_07,
-  '2010.12': questionsData2010_12,
-  '2011.7': questionsData2011_07,
-  '2011.12': questionsData2011_12,
-  '2012.7': questionsData2012_07,
-  '2012.12': questionsData2012_12
-};
+Object.entries(answerModules).forEach(([path, module]) => {
+  const match = path.match(/n2_(\d{4})_(\d{2})\.json$/);
+  if (match) {
+    const [_, year, month] = match;
+    const id = `${year}.${String(parseInt(month, 10))}`;
+    answersData[id] = module.default || module;
+  }
+});
 
-const examLabelMap = {
-  '2019_12_N2': '2019 December N2',
-  '2010.7': '2010 July N2',
-  '2010.12': '2010 December N2',
-  '2011.7': '2011 July N2',
-  '2011.12': '2011 December N2',
-  '2012.7': '2012 July N2',
-  '2012.12': '2012 December N2'
-};
+// Dynamically import all JSON files in src/data/exams
+const examModules = import.meta.glob('./data/exams/*.json', { eager: true });
 
-const examOptions = [
-  '2019_12_N2',
-  '2010.7',
-  '2010.12',
-  '2011.7',
-  '2011.12',
-  '2012.7',
-  '2012.12'
-];
+const examDataMap = {};
+const examLabelMap = {};
+const examOptions = [];
+
+Object.entries(examModules).forEach(([path, module]) => {
+  // Extract ID from filename, e.g., 'n2_2010_07.json' -> '2010.7'
+  const match = path.match(/n2_(\d{4})_(\d{2})\.json$/);
+  if (match) {
+    const [_, year, month] = match;
+    const formattedMonth = String(parseInt(month, 10));
+    const id = `${year}.${formattedMonth}`;
+    
+    examDataMap[id] = module.default || module;
+    examLabelMap[id] = `${year} ${month === '07' ? 'July' : 'December'} N2`;
+    examOptions.push(id);
+  }
+});
+
+examOptions.sort((a, b) => b.localeCompare(a));
+
 
 const getAnswerForQuestion = (examId, questionId) => {
   const sectionAnswers = answersData[examId]?.sections || [];

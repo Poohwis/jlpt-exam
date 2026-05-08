@@ -7,7 +7,7 @@
 | **2011.07** | `19_N2...` | 19 | ✅ Completed |
 | **2011.12** | `19_N2...` | 19 | ✅ Completed |
 | **2012.07** | `19_N2...` | 19 | ✅ Completed |
-| **2012.12** | `19_N2...` | 19 | ⚪ Pending |
+| **2012.12** | `19_N2...` | 19 | ✅ Completed |
 | **2013.07** | TBD | - | ⚪ Pending |
 | **2013.12** | TBD | - | ⚪ Pending |
 | **2014.07** | TBD | - | ⚪ Pending |
@@ -26,6 +26,6 @@
 ---
 
 ## 🛠 Rule Reminder:
-- **Folder**: Year.Month (e.g., `2010.7`)
+- **Folder**: `raw_exams/<Level>/Year.Month` (e.g., `raw_exams/N2/2010.7`)
 - **PDF naming**: First 2 digits = Answer Key Page.
 - **Goal**: Extract text -> AI Clean -> Structured JSON in `src/data/exams/`.

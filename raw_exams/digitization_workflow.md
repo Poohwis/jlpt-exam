@@ -1,38 +1,41 @@
-# JLPT N2 Digitization Workflow
+# JLPT Digitization Workflow
 
-Use this workflow for every exam in `raw_exams/`.
+Use this updated workflow for every exam across all JLPT levels.
 
 ## 1. Identify the Exam
-- Folder name is the exam id, for example `2011.12`.
+- Determine the level (N1-N5).
+- Locate the exam folder: `raw_exams/<Level>/Year.Month` (e.g., `raw_exams/N2/2013.7`).
 - Find the main PDF in that folder.
 - The first two digits of the PDF filename are the answer key start page.
-- Example: `19_N2 2011年12月Past exam questions...pdf` means answer key starts on PDF page 19.
+- Example: `19_N2 ...pdf` means the answer key starts on PDF page 19.
 
 ## 2. Render Pages
-- Render the PDF into `public/assets/exams/<exam-id>/page_<n>.png`.
-- Keep all pages, including answer and listening pages, so the app can show source images.
+- Run `node scripts/extract_pages.js "raw_exams/<Level>/<exam-id>/<pdf-name>.pdf"`.
+- This renders the PDF into `public/assets/exams/<Level>/<exam-id>/page_<n>.png`.
+- All pages are kept to support the app's image viewer.
 
 ## 3. Extract Written Questions
-- Extract only pages before the answer key page.
-- Do not include answer pages, explanation pages, or listening pages in the written-section JSON.
-- Save questions to `src/data/exams/n2_<year>_<month>.json`.
+- Run `node scripts/extract_questions.js <exam-id> --level <Level>`.
+- Example: `node scripts/extract_questions.js 2013.7 --level N2`.
+- This saves the JSON to `src/data/exams/<level>_<year>_<month>.json`.
+- The script automatically skips pages from the answer key onwards.
 
-## 4. Clean And Verify JSON
-- Expected written exam count is usually 75 questions.
-- Every question must have 4 options.
-- Reading questions must include the full shared passage.
-- Split-page passages should be checked against adjacent page images.
-- IDs must be sequential from 1.
+## 4. Extract Answers
+- Run `node scripts/extract_answers.js <exam-id> --level <Level> --page <answer-page-number>`.
+- Example: `node scripts/extract_answers.js 2013.7 --level N2 --page 19`.
+- This saves the modular answer JSON to `src/data/answers/<level>_<year>_<month>.json`.
 
-## 5. Add Answers
-- Read the answer table from the answer key start page.
-- Add the exam id to `src/data/answers.json`.
-- Use each question's source page from the question JSON, not the answer-key page, so the app image viewer opens the question page.
+## 5. Clean And Verify JSON
+- Verify question count (usually 75 for N2).
+- Ensure all reading items have complete `passage` fields (check for split-page merges).
+- Check that options are correctly renumbered and formatted.
+- Verify answer mappings match the question IDs.
 
 ## 6. Register In App
-- Import the new JSON in `src/App.jsx`.
-- Add the exam id to `examDataMap`, `examLabelMap`, and `examOptions`.
-- Run `npm run build`.
+- Registration is now **automatic** via `import.meta.glob` in `src/App.jsx`.
+- Simply ensure the files exist in `src/data/exams/` and `src/data/answers/` with the correct naming convention.
+- Run `npm run build` to verify the build process.
 
 ## 7. Update Status
-- Mark the row completed in `raw_exams/processing_status.md`.
+- Mark the row as completed in `raw_exams/<Level>/processing_status.md`.
+- Fill in the **Questions**, **Answers**, and **Status** columns.

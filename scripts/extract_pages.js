@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const pdf = require('pdf-parse');
@@ -12,11 +13,12 @@ async function extractPages(pdfPath, outDir) {
     
     try {
         console.log("Rendering pages (this may take a while)...");
+        // Re-implementing the screenshot rendering call from the original file
         const result = await parser.getScreenshot({ scale: 2 });
         
         result.pages.forEach((page, index) => {
             const fileName = `page_${index + 1}.png`;
-            fs.writeFileSync(`${outDir}/${fileName}`, page.data);
+            fs.writeFileSync(path.join(outDir, fileName), page.data);
             console.log(`Saved ${fileName}`);
         });
         
@@ -28,7 +30,15 @@ async function extractPages(pdfPath, outDir) {
     }
 }
 
-const pdfFile = process.argv[2] || "raw_exams/2019_12_N2/exam.pdf";
-const outputFolder = process.argv[3] || "public/assets/exams/2019_12_N2";
+const pdfPath = process.argv[2];
+if (!pdfPath) {
+    console.error("Usage: node scripts/extract_pages.js <path-to-pdf>");
+    process.exit(1);
+}
 
-extractPages(pdfFile, outputFolder).catch(console.error);
+const parts = pdfPath.replace(/\\/g, '/').split('/');
+const level = parts[parts.length - 3]; // raw_exams / <level> / <exam-id> / ...
+const examId = parts[parts.length - 2];
+const outputFolder = path.join("public", "assets", "exams", level, examId);
+
+extractPages(pdfPath, outputFolder).catch(console.error);

@@ -3,7 +3,8 @@ import fs from "fs";
 import path from "path";
 
 const API_KEY = process.env.GEMINI_API_KEY;
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite-preview";
+const DEFAULT_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.1-flash-lite-preview";
 
 const N2_SECTION_GUIDE = [
   "問題1 (5 questions): kanji-reading",
@@ -19,7 +20,7 @@ const N2_SECTION_GUIDE = [
   "問題11 (9 questions): reading-comprehension (medium passages)",
   "問題12 (2 questions): reading-comparison",
   "問題13 (3 questions): reading-comprehension (long passage)",
-  "問題14 (2 questions): reading-notice"
+  "問題14 (2 questions): reading-notice",
 ];
 
 function parseArgs(argv) {
@@ -88,6 +89,7 @@ Formatting rules:
 10. If this page has no written exam questions, return [].
 11. If surrounding page context is provided, extract questions only from the CURRENT PAGE image. Use surrounding images only to complete passages that cross a page boundary, including "right page" notices.
 12. If a current-page question belongs to a passage that began on the previous page or continues on the next page, include the combined full passage from all relevant page images in that question's "passage" field.
+13. If a question or its options are split across pages (e.g., question text on page x, options on page x+1), you MUST use the next page image to identify and extract the complete question, including all options. DO NOT split a single question into multiple objects; provide the full question object (including all 4 options) on the page where it logically finishes or is most completely represented.
 
 Context:
 This is a JLPT ${level} exam from ${dateLabel}.
@@ -99,20 +101,50 @@ Be extremely accurate with Japanese text and do not invent questions that are no
 }
 
 function parseJsonArray(responseText) {
-  const cleaned = responseText.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const cleaned = responseText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
   const match = cleaned.match(/\[[\s\S]*\]/);
   if (!match) return null;
   return JSON.parse(match[0]);
 }
 
-async function extractPage({ model, prompt, imagePath, previousImagePath, nextImagePath, pageNum }) {
+async function extractPage({
+  model,
+  prompt,
+  imagePath,
+  previousImagePath,
+  nextImagePath,
+  pageNum,
+}) {
   try {
     console.log(`  Processing page ${pageNum}: ${path.basename(imagePath)}...`);
-    const content = [`${prompt}\n\nThe CURRENT PAGE is PDF page ${pageNum}. Return questions visible on the CURRENT PAGE only.`];
-    
-    if (previousImagePath) content.push("Previous page context only. Do not extract questions.", { inlineData: { data: fs.readFileSync(previousImagePath).toString("base64"), mimeType: "image/png" } });
-    content.push("CURRENT PAGE. Extract questions from this image.", { inlineData: { data: fs.readFileSync(imagePath).toString("base64"), mimeType: "image/png" } });
-    if (nextImagePath) content.push("Next page context only. Do not extract questions.", { inlineData: { data: fs.readFileSync(nextImagePath).toString("base64"), mimeType: "image/png" } });
+    const content = [
+      `${prompt}\n\nThe CURRENT PAGE is PDF page ${pageNum}. Return questions visible on the CURRENT PAGE only.`,
+    ];
+
+    if (previousImagePath)
+      content.push("Previous page context only. Do not extract questions.", {
+        inlineData: {
+          data: fs.readFileSync(previousImagePath).toString("base64"),
+          mimeType: "image/png",
+        },
+      });
+    content.push("CURRENT PAGE. Extract questions from this image.", {
+      inlineData: {
+        data: fs.readFileSync(imagePath).toString("base64"),
+        mimeType: "image/png",
+      },
+    });
+    if (nextImagePath)
+      content.push("Next page context only. Do not extract questions.", {
+        inlineData: {
+          data: fs.readFileSync(nextImagePath).toString("base64"),
+          mimeType: "image/png",
+        },
+      });
 
     const result = await model.generateContent(content);
     const parsed = parseJsonArray(result.response.text());
@@ -122,6 +154,12 @@ async function extractPage({ model, prompt, imagePath, previousImagePath, nextIm
     console.error(`Error on page ${pageNum}: ${error.message}`);
     return null;
   }
+}
+
+function detectAnswerPage(examDir) {
+  const files = fs.readdirSync(examDir);
+  const pdf = files.find(file => /^\d{2}.*\.pdf$/i.test(file));
+  return pdf ? Number(pdf.slice(0, 2)) : null;
 }
 
 async function main() {
@@ -134,26 +172,55 @@ async function main() {
 
   const level = (args.level || "N2").toUpperCase();
   const imgDir = path.join("public", "assets", "exams", exam);
-  const outputPath = path.join("src", "data", "exams", `${level.toLowerCase()}_${exam.replace('.', '_')}.json`);
+  
+  // Detect answer page automatically based on the rule
+  const answerPage = detectAnswerPage(path.join("raw_exams", exam));
+  console.log(`Detected answer key starts on page: ${answerPage}`);
+  
+  const outputPath = path.join(
+    "src",
+    "data",
+    "exams",
+    `${level.toLowerCase()}_${exam.split('.').join('_')}.json`,
+  );
 
-  const files = fs.readdirSync(imgDir)
-    .filter(file => file.toLowerCase().endsWith(".png"))
+  const files = fs
+    .readdirSync(imgDir)
+    .filter((file) => file.toLowerCase().endsWith(".png"))
     .sort((a, b) => Number(a.match(/\d+/)?.[0]) - Number(b.match(/\d+/)?.[0]));
 
   const genAI = new GoogleGenerativeAI(API_KEY);
-  const model = genAI.getGenerativeModel({ model: args.model || DEFAULT_MODEL });
-  const prompt = buildPrompt(level, exam, args["answer-page"]);
+  const model = genAI.getGenerativeModel({
+    model: args.model || DEFAULT_MODEL,
+  });
+  const prompt = buildPrompt(level, exam, answerPage);
 
   let allQuestions = [];
   for (let i = 0; i < files.length; i++) {
     const pageNum = Number(files[i].match(/\d+/)?.[0]);
-    const imagePath = path.join(imgDir, files[i]);
-    const previous = (i > 0) ? path.join(imgDir, files[i - 1]) : null;
-    const next = (i < files.length - 1) ? path.join(imgDir, files[i + 1]) : null;
     
-    const pageQuestions = await extractPage({ model, prompt, imagePath, previousImagePath: previous, nextImagePath: next, pageNum });
+    // Stop processing if we reach the answer page
+    if (answerPage && pageNum >= answerPage) {
+      console.log(`  Reached answer page ${pageNum}. Stopping extraction.`);
+      break;
+    }
+
+    const imagePath = path.join(imgDir, files[i]);
+    const previous = i > 0 ? path.join(imgDir, files[i - 1]) : null;
+    const next = i < files.length - 1 ? path.join(imgDir, files[i + 1]) : null;
+
+    const pageQuestions = await extractPage({
+      model,
+      prompt,
+      imagePath,
+      previousImagePath: previous,
+      nextImagePath: next,
+      pageNum,
+    });
     if (pageQuestions) {
-      allQuestions = allQuestions.concat(pageQuestions.map(q => ({ ...q, page: pageNum })));
+      allQuestions = allQuestions.concat(
+        pageQuestions.map((q) => ({ ...q, page: pageNum })),
+      );
     }
   }
 
@@ -163,4 +230,7 @@ async function main() {
   console.log(`Done. Saved to: ${outputPath}`);
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

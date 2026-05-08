@@ -323,7 +323,7 @@ const App = () => {
             {showImage ? (
                <motion.img 
                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                 src={`/assets/exams/${currentExam}/page_${currentQuestion.page}.png`} 
+                 src={`/assets/exams/N2/${currentExam}/page_${currentQuestion.page}.png`} 
                  style={{ width: '100%', borderRadius: '1rem', boxShadow: '0 20px 50px rgba(0,0,0,0.5)' }}
                />
             ) : (

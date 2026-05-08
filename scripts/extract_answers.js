@@ -34,14 +34,12 @@ Format:
   {
     "id": <question number>,
     "answer": <1, 2, 3, or 4>,
-    "page": <source page of the question in the original exam JSON>
   }
 ]
 
 1. Only extract written-section answers (Vocabulary, Grammar, Reading). Skip listening answers.
-2. The "page" value must be the source page number of the question in the original question booklet. You must infer the correct page mapping by looking at the answer table headers.
-3. Be extremely accurate with the mapping.
-4. Total expected answers for N2 is typically 75.
+2. Be extremely accurate with the mapping.
+3. Total expected answers for N2 is typically 75.
 
 Context:
 This is a JLPT ${level} exam from ${dateLabel}.`;
@@ -97,7 +95,7 @@ async function main() {
     process.exit(1);
   }
 
-  const outputPath = path.join("src", "data", "answers", `${exam}.json`);
+  const outputPath = path.join("src", "data", "answers", `${level.toLowerCase()}_${exam.split('.').join('_')}.json`);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify({ sections: [{ name: "Vocabulary & Grammar", questions: answers }] }, null, 2));
 

@@ -4,10 +4,11 @@ This document outlines the standard structure and formatting rules for convertin
 
 ## 0. Source File Rules
 - Exam folders use `Year.Month` names, for example `2011.12`.
+- Store folders in a level-based hierarchy: `raw_exams/<Level>/<exam-id>/`.
 - The main PDF filename begins with the answer key start page.
 - Example: `19_N2 2011年12月...pdf` means the answer key begins on PDF page 19.
 - Extract written exam questions only from pages before the answer key page unless a task explicitly asks for listening questions.
-- Use the answer key page to update `src/data/answers.json` after creating the exam JSON.
+- Use the answer key page to create/update `src/data/answers/<level>_<year>_<month>.json`.
 - Do not scan or process any pages after the answer key page, as these contain explanation sheets and are irrelevant to this project for now.
 
 ## 1. General JSON Structure

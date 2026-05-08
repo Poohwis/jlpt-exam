@@ -1,0 +1,4 @@
+interface:
+  display_name: "JLPT Digitizer"
+  short_description: "Process JLPT exam PDFs into app-ready JSON and answer keys."
+  default_prompt: "Process the next pending JLPT exam using the project workflow."

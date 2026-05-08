@@ -1,0 +1,4 @@
+interface:
+  display_name: "JLPT Answer Key Extractor"
+  short_description: "Extract JLPT answer tables into src/data/answers.json."
+  default_prompt: "Extract the answer key for the current JLPT exam."
